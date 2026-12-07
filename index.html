@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İZMİR METRO A.Ş. — M1 Hattı Temizlik Kontrol ve Denetim Sistemi</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            izmir: {
+              blue: '#0038A8',
+              blueDark: '#002776',
+              red: '#E30613',
+              redDark: '#B8040F',
+              bg: '#F4F6F9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4F6F9;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-tab-active {
+      background-color: #0038A8;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 56, 168, 0.25);
+    }
+    .cat-tab-active {
+      background-color: #E30613;
+      color: #FFFFFF;
+      border-color: #E30613;
+      box-shadow: 0 4px 10px rgba(227, 6, 19, 0.22);
+    }
+    .filter-pill-active {
+      background-color: #0038A8;
+      color: #FFFFFF;
+      border-color: #0038A8;
+    }
+    .spinner {
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top: 3px solid #FFFFFF;
+      width: 18px;
+      height: 18px;
+      animation: spin 0.8s linear infinite;
+    }
+    .spinner-blue {
+      border: 3px solid rgba(0, 56, 168, 0.15);
+      border-radius: 50%;
+      border-top: 3px solid #0038A8;
+      width: 26px;
+      height: 26px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== KURUMSAL ÜST HEADER ==================== -->
+  <header class="bg-white border-b-4 border-izmir-blue shadow-sm sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Birebir İzmir Metro Vektör SVG Logosu ve Kurumsal Başlık -->
+      <div class="flex items-center gap-3.5">
+        <div class="bg-white px-2 py-1 rounded-xl border border-slate-200 shadow-sm shrink-0">
+          <svg width="112" height="64" viewBox="0 0 220 126" xmlns="http://www.w3.org/2000/svg" aria-label="İzmir Metro Logosu">
+            <!-- Sol Üst Mavi METRO Yazısı -->
+            <text x="6" y="34" fill="#0038A8" font-family="Inter, Arial Black, sans-serif" font-weight="900" font-size="29" letter-spacing="-0.5">METRO</text>
+            <!-- Sağ Üstten Aşağı Sağa Uzanan Kırmızı Ok/Şerit -->
+            <polygon points="116,8 148,8 214,60 6,60 6,41 158,41" fill="#E30613" />
+            <!-- Alt Kısımda Sola Uzanan Mavi Ok/Şerit -->
+            <polygon points="6,66 214,66 214,85 62,85 104,118 72,118" fill="#0038A8" />
+            <!-- Sağ Alt Kırmızı İZMİR Yazısı -->
+            <text x="111" y="117" fill="#E30613" font-family="Inter, Arial Black, sans-serif" font-weight="900" font-size="29" letter-spacing="1.5">İZMİR</text>
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-izmir-red text-white text-[11px] font-extrabold tracking-wide">M1 HATTI</span>
+            <h1 class="text-sm sm:text-lg font-black text-izmir-blue tracking-tight leading-tight">
+              İZMİR METRO A.Ş.
+            </h1>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">
+            M1 Hattı İstasyon Temizlik Kontrol ve Denetim Sistemi
+          </p>
+          <p class="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5 font-medium">
+            <span id="cloudStatusDot" class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="cloudStatusText" class="text-emerald-700 font-semibold">Çevrimiçi / Bulut Arşivi Bağlı</span>
+            <span class="text-slate-300">•</span>
+            <span>24 İstasyon Ortak Arşiv</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Canlı Tarih & Saat -->
+      <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-xs sm:text-sm ml-auto sm:ml-0">
+        <span id="liveDateText" class="font-bold text-izmir-blue">--.--.----</span>
+        <span class="text-slate-400">|</span>
+        <span id="liveClockText" class="font-extrabold text-slate-800 tabular-nums">--:--:--</span>
+      </div>
+    </div>
+
+    <!-- 2 Ana Navigasyon Sekmesi -->
+    <div class="bg-slate-50 border-t border-slate-200">
+      <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2 grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="switchMainTab('giris')" id="tab-btn-giris" class="nav-tab-active py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <span>Temizlik Girişi</span>
+        </button>
+
+        <button type="button" onclick="switchMainTab('denetim')" id="tab-btn-denetim" class="text-slate-700 hover:bg-slate-200/70 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+          </svg>
+          <span>Denetim & Sorgulama</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bildirim Alanı (Toast) -->
+  <div id="toastArea" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== ANA İÇERİK ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5">
+
+    <!-- ==================== SEKME 1: TEMİZLİK GİRİŞİ ==================== -->
+    <section id="view-giris" class="space-y-5">
+
+      <!-- Üst Kontrol Kartı: İstasyon, Tarih, Vardiya, Personel -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2.5 border-b border-slate-100">
+          <h2 class="text-sm sm:text-base font-extrabold text-izmir-blue flex items-center gap-2">
+            <span class="w-2 h-5 bg-izmir-red rounded-full"></span>
+            İstasyon, Tarih, Vardiya ve Görevli Personel Bilgileri
+          </h2>
+          <span id="entryStationBadge" class="text-xs font-extrabold px-3 py-1 rounded-xl bg-blue-50 text-izmir-blue border border-blue-200">
+            1. Kaymakamlık
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <!-- İstasyon -->
+          <div class="lg:col-span-2">
+            <label for="entryStationSelect" class="block text-xs font-bold text-slate-700 mb-1">M1 Hattı İstasyonu (24 İstasyon)</label>
+            <select id="entryStationSelect" onchange="onEntryContextChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+              <!-- JS ile doldurulacak -->
+            </select>
+          </div>
+
+          <!-- Tarih -->
+          <div class="lg:col-span-2">
+            <label for="entryDateInput" class="block text-xs font-bold text-slate-700 mb-1">Kontrol Tarihi</label>
+            <input type="date" id="entryDateInput" onchange="onEntryContextChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+          </div>
+
+          <!-- Vardiya -->
+          <div class="lg:col-span-2">
+            <label for="entryShiftSelect" class="block text-xs font-bold text-slate-700 mb-1">Vardiya Seçimi</label>
+            <select id="entryShiftSelect" onchange="onEntryContextChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+              <option value="07:00 - 15:00 (Sabah Vardiyası)">07:00 - 15:00 (Sabah Vardiyası)</option>
+              <option value="15:00 - 23:00 (Akşam Vardiyası)">15:00 - 23:00 (Akşam Vardiyası)</option>
+              <option value="00:00 - 08:00 (Gece Vardiyası)">00:00 - 08:00 (Gece Vardiyası)</option>
+            </select>
+          </div>
+
+          <!-- Personel Adı Soyadı -->
+          <div class="lg:col-span-4">
+            <label for="entryStaffName" class="block text-xs font-bold text-slate-700 mb-1">Personel Adı Soyadı *</label>
+            <input type="text" id="entryStaffName" oninput="saveStaffToCache()" placeholder="Örn: Ahmet Yılmaz" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+          </div>
+
+          <!-- Sicil No -->
+          <div class="lg:col-span-2">
+            <label for="entryStaffSicil" class="block text-xs font-bold text-slate-700 mb-1">Sicil No *</label>
+            <input type="text" id="entryStaffSicil" oninput="saveStaffToCache()" placeholder="Örn: 20485" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Alt Kategori Sekmeleri (Canlı Sayaçlı) + Özet -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectCategory('Günlük Temizlik')" id="cat-tab-Günlük Temizlik" class="cat-tab-active py-3 px-2 rounded-xl border text-xs sm:text-sm font-extrabold transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+            <span>Günlük Temizlik</span>
+            <span id="counter-Günlük Temizlik" class="text-[11px] px-2 py-0.5 rounded-full bg-white/20">(0/21)</span>
+          </button>
+
+          <button type="button" onclick="selectCategory('Haftalık Temizlik')" id="cat-tab-Haftalık Temizlik" class="bg-slate-50 text-slate-700 hover:bg-slate-100 py-3 px-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-extrabold transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+            <span>Haftalık Temizlik</span>
+            <span id="counter-Haftalık Temizlik" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">(0/13)</span>
+          </button>
+
+          <button type="button" onclick="selectCategory('Gece Temizlik')" id="cat-tab-Gece Temizlik" class="bg-slate-50 text-slate-700 hover:bg-slate-100 py-3 px-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-extrabold transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+            <span>Gece Temizlik</span>
+            <span id="counter-Gece Temizlik" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">(0/8)</span>
+          </button>
+        </div>
+
+        <!-- Özet Sayaçlar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs font-bold">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Yapıldı: <b id="summaryDoneCount">0</b>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-red-50 text-izmir-red border border-red-200">
+              Yapılmadı: <b id="summaryNotDoneCount">0</b>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+              Kalan: <b id="summaryRemaining">42</b>
+            </span>
+          </div>
+          <span class="text-slate-600">
+            Toplam İşaretlenen: <b id="summaryTotalMarked" class="text-slate-900">0</b> / 42
+          </span>
+        </div>
+
+        <button type="button" onclick="markCategoryDone()" class="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold transition">
+          ✓ Bu sekmedeki işaretsiz maddeleri "Yapıldı" yap
+        </button>
+      </div>
+
+      <!-- Kontrol Maddeleri Listesi -->
+      <div id="tasksListContainer" class="space-y-3">
+        <!-- JS ile doldurulacak -->
+      </div>
+
+      <!-- Vardiya Sonu Ekstra İş / Genel Not ve KAYDET Butonu -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div>
+          <label for="entryGeneralNote" class="block text-xs sm:text-sm font-extrabold text-izmir-blue mb-1.5">
+            Vardiya Sonu Ekstra İş / Genel Not <span class="text-slate-400 font-semibold">(İsteğe bağlı)</span>
+          </label>
+          <textarea id="entryGeneralNote" rows="3" placeholder="Vardiya süresince yapılan ekstra işleri, yapılamayan işlerin nedenlerini, malzeme taleplerini veya işletme notlarını buraya yazabilirsiniz..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"></textarea>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <button type="button" onclick="resetCurrentEntries()" class="w-full sm:w-auto px-4 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-bold transition">
+            Seçimleri Temizle
+          </button>
+
+          <button type="button" id="mainSaveBtn" onclick="saveInspectionRecords()" class="w-full sm:w-auto flex-1 sm:max-w-md bg-izmir-blue hover:bg-izmir-blueDark text-white font-black py-3.5 px-8 rounded-xl shadow-lg shadow-blue-900/25 transition flex items-center justify-center gap-2.5 text-sm sm:text-base tracking-wide">
+            <span id="saveBtnSpinner" class="hidden"><span class="spinner block"></span></span>
+            <span id="saveBtnText">KAYDET</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== SEKME 2: DENETİM & SORGULAMA ==================== -->
+    <section id="view-denetim" class="hidden space-y-4">
+
+      <!-- Günlük / Aylık Mod Seçici -->
+      <div class="grid grid-cols-2 gap-2 bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm">
+        <button type="button" id="mode-btn-daily" onclick="setAuditMode('daily')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-izmir-blue text-white transition">Günlük Denetim</button>
+        <button type="button" id="mode-btn-monthly" onclick="setAuditMode('monthly')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-700 hover:bg-slate-100 transition">Aylık Uyarı Raporu</button>
+      </div>
+
+      <!-- AYLIK UYARI RAPORU -->
+      <div id="monthlyPanel" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-izmir-blue flex items-center gap-2">
+                <span class="w-2 h-5 bg-izmir-red rounded-full"></span>
+                İstasyon Aylık Uyarı Raporu
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Seçilen ay boyunca hiç "Yapıldı" kaydı girilmeyen ekipmanları gösterir.</p>
+            </div>
+            <button type="button" onclick="exportMonthlyCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm">CSV / Excel İndir</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+            <div>
+              <label for="monthStationSelect" class="block text-xs font-bold text-slate-700 mb-1">İstasyon Seçin</label>
+              <select id="monthStationSelect" onchange="fetchMonthlyReport()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none"></select>
+            </div>
+            <div>
+              <label for="monthInput" class="block text-xs font-bold text-slate-700 mb-1">Ay Seçin</label>
+              <input type="month" id="monthInput" onchange="fetchMonthlyReport()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none" />
+            </div>
+          </div>
+        </div>
+        <div id="monthlyResults" class="space-y-4"></div>
+      </div>
+
+      <!-- Sorgulama Filtre Kartı -->
+      <div id="dailyCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-izmir-blue flex items-center gap-2">
+              <span class="w-2 h-5 bg-izmir-red rounded-full"></span>
+              İstasyon / Gün / Vardiya Denetim ve Sorgulama
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              İstediğiniz istasyonu, tarihi ve vardiyayı seçerek tüm 42 temizlik maddesinin durumunu ve vardiya notunu anında inceleyin.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="fetchCloudAndRefreshAudit(true)" class="bg-izmir-blue hover:bg-izmir-blueDark text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>Verileri Güncelle</span>
+            </button>
+            <button type="button" onclick="exportAuditCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+              </svg>
+              <span>CSV / Excel İndir</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- İstasyon, Tarih ve Vardiya Seçiciler -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+          <div>
+            <label for="auditStationSelect" class="block text-xs font-bold text-slate-700 mb-1">İstasyon Seçin</label>
+            <select id="auditStationSelect" onchange="fetchCloudAndRefreshAudit()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none">
+              <!-- JS ile doldurulacak -->
+            </select>
+          </div>
+
+          <div>
+            <label for="auditDateInput" class="block text-xs font-bold text-slate-700 mb-1">Tarih Seçin</label>
+            <input type="date" id="auditDateInput" onchange="fetchCloudAndRefreshAudit()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="auditShiftSelect" class="block text-xs font-bold text-slate-700 mb-1">Vardiya Seçin</label>
+            <select id="auditShiftSelect" onchange="renderAuditView()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-izmir-blue focus:bg-white focus:outline-none">
+              <option value="07:00 - 15:00">07:00 - 15:00 (Sabah Vardiyası)</option>
+              <option value="15:00 - 23:00">15:00 - 23:00 (Akşam Vardiyası)</option>
+              <option value="00:00 - 08:00">00:00 - 08:00 (Gece Vardiyası)</option>
+              <option value="ALL">Tüm Vardiyalar (Günlük Özet)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 5 KPI Özet Kartı -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-500 uppercase">Toplam Madde</span>
+            <p id="auditKpiTotal" class="text-xl sm:text-2xl font-black text-slate-800 mt-0.5">42</p>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
+            <span class="text-[11px] font-bold text-emerald-700 uppercase">Yapıldı</span>
+            <p id="auditKpiDone" class="text-xl sm:text-2xl font-black text-emerald-700 mt-0.5">0</p>
+          </div>
+          <div class="bg-red-50 rounded-xl p-3 border border-red-200">
+            <span class="text-[11px] font-bold text-izmir-red uppercase">Yapılmadı</span>
+            <p id="auditKpiNotDone" class="text-xl sm:text-2xl font-black text-izmir-red mt-0.5">0</p>
+          </div>
+          <div class="bg-slate-100 rounded-xl p-3 border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-600 uppercase">Bekleyen / Kayıt Yok</span>
+            <p id="auditKpiPending" class="text-xl sm:text-2xl font-black text-slate-600 mt-0.5">42</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 bg-blue-50 rounded-xl p-3 border border-blue-200">
+            <span class="text-[11px] font-bold text-izmir-blue uppercase">Tamamlanma</span>
+            <p id="auditKpiRate" class="text-xl sm:text-2xl font-black text-izmir-blue mt-0.5">%0</p>
+          </div>
+        </div>
+
+        <!-- Filtre Hapları (Pills) -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="setAuditFilter('ALL')" id="pill-ALL" class="filter-pill-active px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition">
+            Tümü (42)
+          </button>
+          <button type="button" onclick="setAuditFilter('DONE')" id="pill-DONE" class="bg-white text-emerald-700 border-slate-200 hover:bg-emerald-50 px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition">
+            Sadece Yapılanlar
+          </button>
+          <button type="button" onclick="setAuditFilter('NOT_DONE')" id="pill-NOT_DONE" class="bg-white text-izmir-red border-slate-200 hover:bg-red-50 px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition">
+            Sadece Yapılmayanlar
+          </button>
+          <button type="button" onclick="setAuditFilter('PENDING')" id="pill-PENDING" class="bg-white text-slate-600 border-slate-200 hover:bg-slate-100 px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition">
+            Bekleyenler (Kayıt Yok)
+          </button>
+        </div>
+      </div>
+
+      <!-- Yükleniyor Göstergesi -->
+      <div id="auditLoadingBox" class="hidden bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center justify-center gap-2.5">
+        <div class="spinner-blue"></div>
+        <p class="text-xs font-bold text-slate-600">Bulut arşivindeki kayıtlar getiriliyor...</p>
+      </div>
+
+      <!-- Denetim Sonuç Tablosu / Kartları -->
+      <div id="auditNotesContainer" class="space-y-3"></div>
+
+      <div id="auditResultsContainer" class="space-y-4">
+        <!-- JS ile doldurulacak -->
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Alt Bilgi -->
+  <footer id="appFooter" onclick="footerTap()" class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500 font-medium select-none">
+    İZMİR METRO A.Ş. — M1 Hattı 24 İstasyon Temizlik Kontrol ve Denetim Sistemi
+    <div class="text-[10px] text-slate-400 mt-0.5">Sürüm: Aylık Rapor (07.12.2026)</div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. GÖMÜLÜ BULUT BAĞLANTISI VE KURUMSAL SABİTLER
+    // =========================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzRFOLqIi9x5DsZOzoHrn1iFa5AUf6eHnKrnwRllUKkWohMSg6MWh44uEBzobk5eoI2/exec";
+
+    // M1 Hattı 24 İstasyon (Tam Belirtilen Sıra ile)
+    const M1_STATIONS = [
+      "Kaymakamlık",
+      "100. Yıl Cumhuriyet Şehitlik",
+      "Narlıdere İtfaiye",
+      "Güzel Sanatlar",
+      "DEÜ Hastanesi",
+      "Çağdaş",
+      "Balçova",
+      "Fahrettin Altay",
+      "Poligon",
+      "Göztepe",
+      "Hatay",
+      "İzmirspor",
+      "Üçyol",
+      "Konak",
+      "Çankaya",
+      "Basmane",
+      "Hilal",
+      "Halkapınar",
+      "Stadyum",
+      "Sanayi",
+      "Bölge",
+      "Bornova",
+      "Ege Üniversitesi",
+      "Evka 3"
+    ];
+
+    // 3 Temizlik Kategorisi ve 42 Madde
+    const CLEANING_CATEGORIES = {
+      "Günlük Temizlik": [
+        "Mıntıka",
+        "Asansör",
+        "Yürüyen Merdiven",
+        "Trabzanlar",
+        "Turnikeler",
+        "Tuvaletler",
+        "Çöp Ayrıştırma",
+        "İlan Panoları",
+        "Camlar",
+        "Dinlenme Odası",
+        "Gişe",
+        "Soyunma Odaları",
+        "Temizlik Malzeme Odası",
+        "Yönetici Odası",
+        "Mop",
+        "Kombimat",
+        "Kombimat Girmeyen Yerler",
+        "Banklar",
+        "Yüklematikler",
+        "İstasyon Krokileri",
+        "Çevre Temizliği"
+      ],
+      "Haftalık Temizlik": [
+        "Mazgallar",
+        "Yangın Dolapları",
+        "Yönlendirme Levhaları",
+        "Direk Aydınlatmalar",
+        "Hoparlörler",
+        "Enformasyon",
+        "Sebil",
+        "M Logo",
+        "Diğer Odalar",
+        "Malzeme Temini",
+        "Tarihi Eser/Sanat Eseri",
+        "Sakız Çıkarma",
+        "Kırmızı Borular"
+      ],
+      "Gece Temizlik": [
+        "Merdiven Yıkama",
+        "Sarmal Kapılar",
+        "Duvar Yıkama",
+        "Hat",
+        "Duvar",
+        "Kanopi/Uzay Çatı",
+        "Peron Uçları",
+        "Acil Çıkış"
+      ]
+    };
+
+    // Vardiya sonu notu, kayıt şemasında özel bir kategori olarak saklanır
+    const NOTE_CATEGORY = "Vardiya Sonu Notu";
+    const NOTE_ITEM = "Genel Not";
+    const TOTAL_ITEMS = Object.values(CLEANING_CATEGORIES).reduce((s, a) => s + a.length, 0);
+
+    // Uygulama Durumu (State)
+    let state = {
+      activeTab: "giris",
+      activeCategory: "Günlük Temizlik",
+      // taskEntries[key] = "Yapıldı" | "Yapılmadı"  (anahtar yoksa: işaretlenmemiş)
+      taskEntries: {},
+      auditFilter: "ALL",
+      cloudRecords: [],
+      monthRecords: [],
+      auditMode: "daily"
+    };
+
+    // =========================================================================
+    // 2. SAYFA YÜKLENİŞİ VE BAŞLANGIÇ AYARLARI
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      populateStations();
+      setDefaultDatesAndShifts();
+      loadStaffFromCache();
+      renderTasksList();
+      startClock();
+    });
+
+    function startClock() {
+      const update = () => {
+        const now = new Date();
+        document.getElementById("liveDateText").textContent = now.toLocaleDateString("tr-TR", {
+          day: "2-digit", month: "2-digit", year: "numeric"
+        });
+        document.getElementById("liveClockText").textContent = now.toLocaleTimeString("tr-TR", {
+          hour: "2-digit", minute: "2-digit", second: "2-digit"
+        });
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    function populateStations() {
+      const entrySel = document.getElementById("entryStationSelect");
+      const auditSel = document.getElementById("auditStationSelect");
+      const monthSel = document.getElementById("monthStationSelect");
+
+      M1_STATIONS.forEach((station, idx) => {
+        const label = `${idx + 1}. ${station}`;
+        const opt1 = document.createElement("option");
+        opt1.value = station;
+        opt1.textContent = label;
+        entrySel.appendChild(opt1);
+
+        const opt2 = document.createElement("option");
+        opt2.value = station;
+        opt2.textContent = label;
+        auditSel.appendChild(opt2);
+
+        const opt3 = document.createElement("option");
+        opt3.value = station;
+        opt3.textContent = label;
+        monthSel.appendChild(opt3);
+      });
+    }
+
+    function setDefaultDatesAndShifts() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+
+      document.getElementById("entryDateInput").value = todayStr;
+      document.getElementById("auditDateInput").value = todayStr;
+      document.getElementById("monthInput").value = `${yyyy}-${mm}`;
+
+      const hr = now.getHours();
+      const entryShift = document.getElementById("entryShiftSelect");
+      const auditShift = document.getElementById("auditShiftSelect");
+
+      // 00:00-08:00 gece, 07:00-15:00 sabah, 15:00-23:00 akşam (07-08 arası çakışmada sabah seçilir;
+      // 23:00-24:00 arası hiçbir vardiyada olmadığından akşam vardiyası seçilir)
+      if (hr >= 7 && hr < 15) {
+        entryShift.value = "07:00 - 15:00 (Sabah Vardiyası)";
+        auditShift.value = "07:00 - 15:00";
+      } else if (hr >= 15) {
+        entryShift.value = "15:00 - 23:00 (Akşam Vardiyası)";
+        auditShift.value = "15:00 - 23:00";
+      } else {
+        entryShift.value = "00:00 - 08:00 (Gece Vardiyası)";
+        auditShift.value = "00:00 - 08:00";
+      }
+    }
+
+    // =========================================================================
+    // 3. ANA SEKME GEÇİŞLERİ VE PERSONEL HAFIZASI
+    // =========================================================================
+    function switchMainTab(tabName) {
+      state.activeTab = tabName;
+
+      const tabs = ["giris", "denetim"];
+      tabs.forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove("hidden");
+          btnEl.className = "nav-tab-active py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2";
+        } else {
+          viewEl.classList.add("hidden");
+          btnEl.className = "text-slate-700 hover:bg-slate-200/70 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2";
+        }
+      });
+
+      if (tabName === "denetim") {
+        // Giriş sekmesindeki seçili istasyon/tarih/vardiyayı denetim sekmesine senkronize et
+        const curStation = document.getElementById("entryStationSelect").value;
+        const curDate = document.getElementById("entryDateInput").value;
+        const curShiftShort = document.getElementById("entryShiftSelect").value.slice(0, 13);
+
+        document.getElementById("auditStationSelect").value = curStation;
+        document.getElementById("auditDateInput").value = curDate;
+        document.getElementById("auditShiftSelect").value = curShiftShort;
+
+        if (state.auditMode === "monthly") fetchMonthlyReport(); else fetchCloudAndRefreshAudit(false);
+      }
+    }
+
+    function onEntryContextChange() {
+      const station = document.getElementById("entryStationSelect").value;
+      const idx = M1_STATIONS.indexOf(station) + 1;
+      document.getElementById("entryStationBadge").textContent = `${idx}. ${station}`;
+      loadStaffFromCache();
+    }
+
+    function getStaffCacheKey() {
+      const station = document.getElementById("entryStationSelect").value;
+      const shift = document.getElementById("entryShiftSelect").value.slice(0, 13);
+      return `${station}__${shift}`;
+    }
+
+    function saveStaffToCache() {
+      try {
+        const cache = JSON.parse(localStorage.getItem("izmir_metro_staff_cache_v2") || "{}");
+        cache[getStaffCacheKey()] = {
+          name: document.getElementById("entryStaffName").value,
+          sicil: document.getElementById("entryStaffSicil").value
+        };
+        localStorage.setItem("izmir_metro_staff_cache_v2", JSON.stringify(cache));
+      } catch (e) {
+        console.warn("Personel bilgisi önbelleğe yazılamadı:", e);
+      }
+    }
+
+    function loadStaffFromCache() {
+      try {
+        const cache = JSON.parse(localStorage.getItem("izmir_metro_staff_cache_v2") || "{}");
+        const entry = cache[getStaffCacheKey()] || { name: "", sicil: "" };
+        document.getElementById("entryStaffName").value = entry.name || "";
+        document.getElementById("entryStaffSicil").value = entry.sicil || "";
+      } catch (e) {
+        document.getElementById("entryStaffName").value = "";
+        document.getElementById("entryStaffSicil").value = "";
+      }
+    }
+
+    // =========================================================================
+    // 4. KATEGORİ SEKMELERİ VE TEMİZLİK KARTLARI RENDER
+    // =========================================================================
+    function selectCategory(category) {
+      state.activeCategory = category;
+
+      Object.keys(CLEANING_CATEGORIES).forEach(cat => {
+        const btn = document.getElementById(`cat-tab-${cat}`);
+        const badge = document.getElementById(`counter-${cat}`);
+        if (cat === category) {
+          btn.className = "cat-tab-active py-3 px-2 rounded-xl border text-xs sm:text-sm font-extrabold transition flex flex-col sm:flex-row items-center justify-center gap-1.5";
+          badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-white/20 text-white";
+        } else {
+          btn.className = "bg-slate-50 text-slate-700 hover:bg-slate-100 py-3 px-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-extrabold transition flex flex-col sm:flex-row items-center justify-center gap-1.5";
+          badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700";
+        }
+      });
+
+      renderTasksList();
+    }
+
+    function getTaskKey(category, itemTitle) {
+      return `${category}::${itemTitle}`;
+    }
+
+    function renderTasksList() {
+      const container = document.getElementById("tasksListContainer");
+      container.innerHTML = "";
+
+      const category = state.activeCategory;
+      const items = CLEANING_CATEGORIES[category] || [];
+
+      items.forEach((title, idx) => {
+        const key = getTaskKey(category, title);
+        const status = state.taskEntries[key] || "";
+
+        let cardBorder = "border-slate-200 bg-white";
+        let numBadge = "bg-blue-50 text-izmir-blue border-blue-200";
+        if (status === "Yapıldı") {
+          cardBorder = "border-[#16A34A] ring-1 ring-[#16A34A]/30 bg-emerald-50/25";
+          numBadge = "bg-[#16A34A] text-white border-[#16A34A]";
+        } else if (status === "Yapılmadı") {
+          cardBorder = "border-izmir-red ring-1 ring-red-500/30 bg-red-50/25";
+          numBadge = "bg-izmir-red text-white border-izmir-red";
+        }
+
+        const doneCls = status === "Yapıldı"
+          ? "bg-[#16A34A] text-white border-[#16A34A] shadow-sm"
+          : "bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700";
+        const notDoneCls = status === "Yapılmadı"
+          ? "bg-izmir-red text-white border-izmir-red shadow-sm"
+          : "bg-white text-slate-700 border-slate-300 hover:bg-red-50 hover:text-izmir-red";
+
+        const card = document.createElement("div");
+        card.className = `rounded-2xl shadow-sm border ${cardBorder} p-3.5 sm:p-4 transition-all`;
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg border ${numBadge} text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="text-sm sm:text-base font-bold text-slate-800">${escapeHtml(title)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <button type="button" onclick="toggleTaskStatus('${escapeAttr(key)}', 'Yapıldı')"
+                class="min-h-[44px] py-2 px-5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center justify-center gap-1.5 ${doneCls}">
+                <span>✓</span><span>Yapıldı</span>
+              </button>
+              <button type="button" onclick="toggleTaskStatus('${escapeAttr(key)}', 'Yapılmadı')"
+                class="min-h-[44px] py-2 px-5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center justify-center gap-1.5 ${notDoneCls}">
+                <span>✕</span><span>Yapılmadı</span>
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      updateLiveCounters();
+    }
+
+    function toggleTaskStatus(key, newStatus) {
+      if (state.taskEntries[key] === newStatus) {
+        delete state.taskEntries[key];
+      } else {
+        state.taskEntries[key] = newStatus;
+      }
+      renderTasksList();
+    }
+
+    // Aktif sekmedeki henüz işaretlenmemiş maddeleri toplu "Yapıldı" yapar
+    function markCategoryDone() {
+      let n = 0;
+      (CLEANING_CATEGORIES[state.activeCategory] || []).forEach(title => {
+        const key = getTaskKey(state.activeCategory, title);
+        if (!state.taskEntries[key]) {
+          state.taskEntries[key] = "Yapıldı";
+          n++;
+        }
+      });
+      renderTasksList();
+      showToast(n > 0 ? `${n} madde "Yapıldı" olarak işaretlendi.` : "Bu sekmede işaretsiz madde yok.", "info");
+    }
+
+    function updateLiveCounters() {
+      let totalDone = 0;
+      let totalNotDone = 0;
+
+      Object.entries(CLEANING_CATEGORIES).forEach(([cat, items]) => {
+        let catMarked = 0;
+        items.forEach(title => {
+          const status = state.taskEntries[getTaskKey(cat, title)];
+          if (status === "Yapıldı") { totalDone++; catMarked++; }
+          else if (status === "Yapılmadı") { totalNotDone++; catMarked++; }
+        });
+        const badgeEl = document.getElementById(`counter-${cat}`);
+        if (badgeEl) badgeEl.textContent = `(${catMarked}/${items.length})`;
+      });
+
+      const marked = totalDone + totalNotDone;
+      document.getElementById("summaryDoneCount").textContent = totalDone;
+      document.getElementById("summaryNotDoneCount").textContent = totalNotDone;
+      document.getElementById("summaryRemaining").textContent = TOTAL_ITEMS - marked;
+      document.getElementById("summaryTotalMarked").textContent = marked;
+    }
+
+    // =========================================================================
+    // 5. FORM SIFIRLAMA
+    // =========================================================================
+    function resetCurrentEntries(force = false) {
+      const hasData = Object.keys(state.taskEntries).length > 0
+        || document.getElementById("entryGeneralNote").value.trim();
+      if (!force && hasData && !confirm("İşaretlemeler ve vardiya notu temizlenecek. Emin misiniz?")) {
+        return;
+      }
+      state.taskEntries = {};
+      document.getElementById("entryGeneralNote").value = "";
+      renderTasksList();
+      if (!force) showToast("Form temizlendi.", "info");
+    }
+
+    // =========================================================================
+    // 6. KAYDET BUTONU (YEREL İNDEKSLİ KAYIT + GOOGLE APPS SCRIPT POST)
+    // =========================================================================
+    async function saveInspectionRecords() {
+      const istasyon = document.getElementById("entryStationSelect").value;
+      const tarih = document.getElementById("entryDateInput").value;
+      const vardiya = document.getElementById("entryShiftSelect").value;
+      const personel = document.getElementById("entryStaffName").value.trim();
+      const sicil = document.getElementById("entryStaffSicil").value.trim();
+      const genelNot = document.getElementById("entryGeneralNote").value.trim();
+      const hasNote = Boolean(genelNot);
+
+      if (!personel || !sicil) {
+        showToast("Lütfen Personel Adı Soyadı ve Sicil No alanlarını doldurun.", "error");
+        return;
+      }
+
+      const markedList = Object.entries(state.taskEntries);
+      if (markedList.length === 0 && !hasNote) {
+        showToast("Lütfen en az bir madde için Yapıldı / Yapılmadı seçin veya vardiya notu ekleyin.", "error");
+        return;
+      }
+
+      const saat = new Date().toTimeString().slice(0, 5);
+      const stamp = Date.now();
+
+      const recordsToSave = markedList.map(([key, status], idx) => {
+        const [kategori, madde] = key.split("::");
+        return {
+          id: `${stamp}-${idx}`,
+          tarih, saat, istasyon, vardiya,
+          kategori, madde,
+          durum: status,
+          gerekce: "",
+          aciklama: "",
+          sicil, personel,
+          oncesiBase64: "",
+          sonrasiBase64: "",
+          oncesiLink: "",
+          sonrasiLink: ""
+        };
+      });
+
+      // Vardiya sonu notu (opsiyonel) tek bir kayıt olarak eklenir
+      if (hasNote) {
+        recordsToSave.push({
+          id: `${stamp}-note`,
+          tarih, saat, istasyon, vardiya,
+          kategori: NOTE_CATEGORY,
+          madde: NOTE_ITEM,
+          durum: "Not",
+          gerekce: "",
+          aciklama: genelNot,
+          sicil, personel,
+          oncesiBase64: "",
+          sonrasiBase64: "",
+          oncesiLink: "",
+          sonrasiLink: ""
+        });
+      }
+
+      const total = recordsToSave.length;
+      const btn = document.getElementById("mainSaveBtn");
+      const spinner = document.getElementById("saveBtnSpinner");
+      const btnText = document.getElementById("saveBtnText");
+
+      btn.disabled = true;
+      spinner.classList.remove("hidden");
+      btnText.textContent = `KAYDEDİLİYOR (0/${total})...`;
+
+      // 1. Yerel Önbelleğe (istasyon_tarih_vardiya indeksli) Kaydet
+      saveRecordsToLocalIndex(istasyon, tarih, vardiya, recordsToSave);
+
+      // 2. Google Apps Script Bulut Servisine Gönder (6 kayıt aynı anda, başarısız olan 1 kez tekrar denenir)
+      let sentCount = 0;
+      let lastError = "";
+      let badPin = false;
+      const CONCURRENCY = 6;
+      const sendOne = async (rec) => {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const res = await fetch(SCRIPT_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ ...rec, parola: getPin() })
+            });
+            const data = await res.json();
+            if (data && data.ok) return true;
+            if (data && data.error === "PAROLA_HATALI") { badPin = true; return false; }
+            lastError = (data && data.error) ? data.error : "Sunucu beklenmeyen cevap verdi";
+          } catch (err) {
+            lastError = "Sunucuya ulaşılamadı veya cevap okunamadı (" + (err && err.message ? err.message : err) + ")";
+            console.warn("Bulut gönderimi uyarısı:", err);
+          }
+        }
+        return false;
+      };
+
+      let nextIndex = 0;
+      const worker = async () => {
+        while (nextIndex < total && !badPin) {
+          const rec = recordsToSave[nextIndex++];
+          if (await sendOne(rec)) {
+            sentCount++;
+            btnText.textContent = `KAYDEDİLİYOR (${sentCount}/${total})...`;
+          }
+        }
+      };
+
+      try {
+        await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, worker));
+        updateHeaderCloudStatus(sentCount === total);
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add("hidden");
+        btnText.textContent = "KAYDET";
+      }
+
+      if (badPin) {
+        showToast("🔒 Parola hatalı veya değiştirilmiş; kayıt buluta gönderilemedi. Parolayı girip KAYDET'e tekrar basın.", "error");
+        handleBadPin();
+        return;   // form temizlenmez, tekrar denenebilir
+      }
+
+      if (sentCount === total) {
+        showToast(`✅ ${total} kayıt kaydedildi ve Google E-Tablo arşivine işlendi.`, "success");
+      } else {
+        showToast(`💾 ${total} kayıt yerel arşive kaydedildi (buluta gönderilen: ${sentCount}/${total}).`, "info");
+      }
+
+      if (sentCount < total && lastError) {
+        showToast(`⚠️ Buluta yazılamadı: ${lastError}`, "error");
+      }
+
+      resetCurrentEntries(true);
+    }
+
+    function saveRecordsToLocalIndex(station, date, shift, newRecords) {
+      try {
+        const shiftShort = shift.slice(0, 13);
+        const indexKey = `${station}_${date}_${shiftShort}`;
+        const store = JSON.parse(localStorage.getItem("izmir_metro_records_index_v2") || "{}");
+
+        const cleanRecords = newRecords;
+
+        const existing = store[indexKey] || [];
+        const mergedMap = new Map();
+        existing.forEach(item => mergedMap.set(`${item.kategori}::${item.madde}`, item));
+        cleanRecords.forEach(item => mergedMap.set(`${item.kategori}::${item.madde}`, item));
+
+        store[indexKey] = Array.from(mergedMap.values());
+        localStorage.setItem("izmir_metro_records_index_v2", JSON.stringify(store));
+      } catch (e) {
+        console.warn("Yerel indeks kaydı hatası:", e);
+      }
+    }
+
+    function getAllLocalIndexedRecords() {
+      try {
+        const store = JSON.parse(localStorage.getItem("izmir_metro_records_index_v2") || "{}");
+        return Object.values(store).flat();
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function updateHeaderCloudStatus(online) {
+      const dot = document.getElementById("cloudStatusDot");
+      const txt = document.getElementById("cloudStatusText");
+      if (online) {
+        dot.className = "inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+        txt.className = "text-emerald-700 font-semibold";
+        txt.textContent = "Çevrimiçi / Bulut Arşivi Bağlı";
+      } else {
+        dot.className = "inline-block w-2 h-2 rounded-full bg-amber-500";
+        txt.className = "text-amber-700 font-semibold";
+        txt.textContent = "Yerel Önbellek Aktif (Çevrimdışı Yedek)";
+      }
+    }
+
+    // =========================================================================
+    // 7. DENETİM & SORGULAMA (İSTASYON / GÜN / VARDİYA BAZLI TAM KONTROL)
+    // =========================================================================
+    let auditFetchSeq = 0;
+
+    // Yalnızca seçili istasyon ve günün kayıtlarını buluttan çeker (tablo büyüse de hızlı kalır)
+    async function fetchCloudAndRefreshAudit(notify = false) {
+      const loadingBox = document.getElementById("auditLoadingBox");
+      const station = document.getElementById("auditStationSelect").value;
+      const dateStr = document.getElementById("auditDateInput").value;
+      const mySeq = ++auditFetchSeq;
+      loadingBox.classList.remove("hidden");
+
+      try {
+        const url = `${SCRIPT_URL}?istasyon=${encodeURIComponent(station)}&tarih=${encodeURIComponent(dateStr)}&parola=${encodeURIComponent(getPin())}`;
+        const res = await fetch(url, { method: "GET" });
+        const json = await res.json();
+        if (mySeq !== auditFetchSeq) return;   // daha yeni bir sorgu başladı, bu cevabı yoksay
+        if (json && json.error === "PAROLA_HATALI") { handleBadPin(); return; }
+        if (json && json.ok && Array.isArray(json.records)) {
+          state.cloudRecords = json.records;
+          updateHeaderCloudStatus(true);
+          if (notify) {
+            showToast(`Bulut arşivinden ${json.records.length} kayıt güncellendi.`, "success");
+          }
+        }
+      } catch (err) {
+        if (mySeq !== auditFetchSeq) return;
+        console.warn("Bulut verileri alınamadı, yerel önbellek kullanılıyor:", err);
+        updateHeaderCloudStatus(false);
+      } finally {
+        if (mySeq === auditFetchSeq) {
+          loadingBox.classList.add("hidden");
+          renderAuditView();
+        }
+      }
+    }
+
+    function setAuditFilter(filterType) {
+      state.auditFilter = filterType;
+      ["ALL", "DONE", "NOT_DONE", "PENDING"].forEach(id => {
+        const btn = document.getElementById(`pill-${id}`);
+        if (id === filterType) {
+          btn.className = "filter-pill-active px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition";
+        } else {
+          let colorCls = "text-slate-600 hover:bg-slate-100";
+          if (id === "DONE") colorCls = "text-emerald-700 hover:bg-emerald-50";
+          if (id === "NOT_DONE") colorCls = "text-izmir-red hover:bg-red-50";
+          btn.className = `bg-white ${colorCls} border-slate-200 px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition`;
+        }
+      });
+      renderAuditView();
+    }
+
+    // Google E-Tablo tarihi "2026-12-07", "07.12.2026" veya saat dilimi kayması olan
+    // "2026-12-06T21:00:00.000Z" gibi döndürebilir; hepsini yerel YYYY-MM-DD'ye çevirir
+    function normalizeDate(v) {
+      const str = String(v || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const tr = str.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);
+      if (tr) return `${tr[3]}-${tr[2].padStart(2, "0")}-${tr[1].padStart(2, "0")}`;
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return str.slice(0, 10);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    // E-Tablo saat hücresi "1899-12-30T01:46:04.000Z" gibi döner; cihazın yerel saatine çevirip SS:DD yapar
+    function formatSaat(v) {
+      const str = String(v || "").trim();
+      if (!str) return "";
+      const hm = str.match(/^(\d{1,2}):(\d{2})/);
+      if (hm) return `${hm[1].padStart(2, "0")}:${hm[2]}`;
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return str;
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    // Seçime uyan kayıtları (bulut + yerel) süzer; vardiya notları ayrı tutulur
+    function filterRecordsForSelection(station, dateStr, shiftFilter, wantNotes) {
+      const combined = [...getAllLocalIndexedRecords(), ...state.cloudRecords];
+      const filtered = combined.filter(rec => {
+        if ((String(rec.kategori || "").trim() === NOTE_CATEGORY) !== wantNotes) return false;
+        if (String(rec.istasyon || "").trim() !== station) return false;
+        if (normalizeDate(rec.tarih) !== dateStr) return false;
+        if (shiftFilter !== "ALL" && !String(rec.vardiya || "").includes(shiftFilter)) return false;
+        return true;
+      });
+
+      // Aynı kayıt hem yerelde hem bulutta varsa tek sayılır (bulut sürümü geçerli); saate göre sıralanır
+      const unique = new Map();
+      let n = 0;
+      filtered.forEach(rec => {
+        const id = String(rec.id || "").trim();
+        unique.set(id || `__${n++}`, rec);
+      });
+      return Array.from(unique.values()).sort((a, b) => formatSaat(a.saat).localeCompare(formatSaat(b.saat)));
+    }
+
+    // Madde başına TÜM kayıtlar (eskiden yeniye); farklı personellerin girdileri birlikte görünür
+    function getMergedRecordsForSelection(station, dateStr, shiftFilter) {
+      const mapByTask = new Map();
+      filterRecordsForSelection(station, dateStr, shiftFilter, false).forEach(rec => {
+        const key = `${String(rec.kategori || "").trim()}::${String(rec.madde || "").trim()}`;
+        if (!mapByTask.has(key)) mapByTask.set(key, []);
+        mapByTask.get(key).push(rec);
+      });
+      return mapByTask;
+    }
+
+    // Tüm vardiya notları (her personelin notu ayrı kart)
+    function getShiftNotes(station, dateStr, shiftFilter) {
+      return filterRecordsForSelection(station, dateStr, shiftFilter, true);
+    }
+
+    function renderAuditNotes(station, dateStr, shiftFilter) {
+      const box = document.getElementById("auditNotesContainer");
+      const notes = getShiftNotes(station, dateStr, shiftFilter);
+      box.innerHTML = notes.map(rec => `
+        <div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <h3 class="text-xs sm:text-sm font-black text-amber-800 uppercase tracking-wide">📝 Vardiya Sonu Notu</h3>
+            <span class="text-[11px] font-semibold text-slate-600">
+              ${escapeHtml(String(rec.vardiya || "").slice(0, 13))} • ${escapeHtml(rec.personel || "-")} (${escapeHtml(rec.sicil || "-")}) • ${escapeHtml(formatSaat(rec.saat))}
+            </span>
+          </div>
+          ${rec.aciklama ? `<p class="text-sm text-slate-800 whitespace-pre-wrap">${escapeHtml(rec.aciklama)}</p>` : `<p class="text-xs text-slate-500">Açıklama girilmemiş.</p>`}
+        </div>
+      `).join("");
+    }
+
+    function renderAuditView() {
+      const station = document.getElementById("auditStationSelect").value;
+      const dateStr = document.getElementById("auditDateInput").value;
+      const shiftFilter = document.getElementById("auditShiftSelect").value;
+
+      const recordsMap = getMergedRecordsForSelection(station, dateStr, shiftFilter);
+      renderAuditNotes(station, dateStr, shiftFilter);
+
+      let totalItems = 0;
+      let doneCount = 0;
+      let notDoneCount = 0;
+      let pendingCount = 0;
+
+      const container = document.getElementById("auditResultsContainer");
+      container.innerHTML = "";
+
+      Object.entries(CLEANING_CATEGORIES).forEach(([category, items]) => {
+        const rowsHtml = [];
+
+        items.forEach((title, idx) => {
+          totalItems++;
+          const recs = recordsMap.get(`${category}::${title}`) || [];
+          const rec = recs.length ? recs[recs.length - 1] : null;   // rozet en son kayda göre
+
+          let statusType = "PENDING";
+          if (rec && rec.durum === "Yapıldı") {
+            statusType = "DONE";
+            doneCount++;
+          } else if (rec && rec.durum === "Yapılmadı") {
+            statusType = "NOT_DONE";
+            notDoneCount++;
+          } else {
+            pendingCount++;
+          }
+
+          if (state.auditFilter !== "ALL" && state.auditFilter !== statusType) return;
+
+          let badgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-100 text-slate-500 border border-slate-200">KAYIT YOK</span>`;
+          let rowBg = "bg-white";
+          if (statusType === "DONE") {
+            badgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-100 text-[#16A34A] border border-emerald-200">✓ YAPILDI</span>`;
+            rowBg = "bg-emerald-50/20";
+          } else if (statusType === "NOT_DONE") {
+            badgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-red-100 text-izmir-red border border-red-200">✕ YAPILMADI</span>`;
+            rowBg = "bg-red-50/25";
+          }
+
+          // Eski kayıtlarda gerekçe/madde notu varsa küçük bir satır olarak göster
+          const legacy = rec ? (rec.gerekce || "") : "";
+          const legacyHtml = legacy ? `<div class="text-[11px] font-semibold text-slate-500 mt-0.5">${escapeHtml(legacy)}</div>` : "";
+
+          const staffHtml = recs.map(r => {
+            const c = r.durum === "Yapıldı" ? "text-emerald-700" : (r.durum === "Yapılmadı" ? "text-izmir-red" : "text-slate-500");
+            const mark = r.durum === "Yapıldı" ? "✓" : (r.durum === "Yapılmadı" ? "✕" : "•");
+            const shiftTxt = shiftFilter === "ALL" ? ` • ${escapeHtml(String(r.vardiya || "").slice(0, 5))}` : "";
+            return `<div class="text-[11px] font-semibold ${c} mt-0.5">${mark} ${escapeHtml(r.personel || "-")} (${escapeHtml(r.sicil || "-")}) • ${escapeHtml(formatSaat(r.saat))}${shiftTxt}</div>`;
+          }).join("");
+          const mixed = new Set(recs.map(r => r.durum)).size > 1;
+          const extraBadge = recs.length > 1
+            ? `<div class="text-[10px] font-bold ${mixed ? "text-amber-600" : "text-slate-400"} mt-1">${recs.length} kayıt${mixed ? " • farklı durumlar" : ""}</div>`
+            : "";
+
+          rowsHtml.push(`
+            <tr class="${rowBg} border-b border-slate-100 last:border-b-0 hover:bg-slate-50/80 transition">
+              <td class="py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold text-slate-800">
+                <span class="text-slate-400 font-semibold mr-1.5">${idx + 1}.</span>${escapeHtml(title)}${legacyHtml}${staffHtml}
+              </td>
+              <td class="py-3 px-3 sm:px-4 whitespace-nowrap text-right align-middle">${badgeHtml}${extraBadge}</td>
+            </tr>
+          `);
+        });
+
+        if (rowsHtml.length > 0) {
+          const sectionCard = document.createElement("div");
+          sectionCard.className = "bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden";
+          sectionCard.innerHTML = `
+            <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-black text-izmir-blue uppercase tracking-wide flex items-center gap-2">
+                <span class="w-2 h-4 bg-izmir-red rounded-full"></span>
+                ${escapeHtml(category)}
+              </h3>
+              <span class="text-xs font-bold text-slate-500">${rowsHtml.length} Madde Gösteriliyor</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase">
+                    <th class="py-2.5 px-3 sm:px-4">İş Maddesi</th>
+                    <th class="py-2.5 px-3 sm:px-4 text-right">Durum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml.join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+          container.appendChild(sectionCard);
+        }
+      });
+
+      if (container.innerHTML === "") {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs sm:text-sm font-semibold text-slate-500">
+            Seçili filtre kriterine uygun madde bulunamadı.
+          </div>
+        `;
+      }
+
+      const completedRate = totalItems > 0 ? Math.round((doneCount / totalItems) * 100) : 0;
+      document.getElementById("auditKpiTotal").textContent = totalItems;
+      document.getElementById("auditKpiDone").textContent = doneCount;
+      document.getElementById("auditKpiNotDone").textContent = notDoneCount;
+      document.getElementById("auditKpiPending").textContent = pendingCount;
+      document.getElementById("auditKpiRate").textContent = `%${completedRate}`;
+    }
+
+    // =========================================================================
+    // 8. CSV / EXCEL RAPOR İNDİRME (SEÇİLİ İSTASYON / GÜN / VARDİYA)
+    // =========================================================================
+    function exportAuditCsv() {
+      const station = document.getElementById("auditStationSelect").value;
+      const dateStr = document.getElementById("auditDateInput").value;
+      const shiftFilter = document.getElementById("auditShiftSelect").value;
+      const recordsMap = getMergedRecordsForSelection(station, dateStr, shiftFilter);
+      const notes = getShiftNotes(station, dateStr, shiftFilter);
+
+      const headers = [
+        "İstasyon", "Tarih", "Vardiya", "Kategori", "İş Maddesi",
+        "Durum", "Not", "Personel", "Sicil", "Saat"
+      ];
+
+      const toLine = cells => cells.map(cell => `"${String(cell || "").replace(/"/g, '""')}"`).join(";");
+      const csvRows = [headers.join(";")];
+
+      Object.entries(CLEANING_CATEGORIES).forEach(([category, items]) => {
+        items.forEach(title => {
+          const recs = recordsMap.get(`${category}::${title}`) || [];
+          if (recs.length === 0) {
+            csvRows.push(toLine([station, dateStr, shiftFilter === "ALL" ? "Tüm Vardiyalar" : shiftFilter, category, title, "KAYIT YOK", "", "", "", ""]));
+            return;
+          }
+          recs.forEach(rec => {
+            csvRows.push(toLine([
+              station, dateStr, rec.vardiya || shiftFilter, category, title,
+              rec.durum, rec.gerekce || rec.aciklama || "",
+              rec.personel || "", rec.sicil || "", formatSaat(rec.saat)
+            ]));
+          });
+        });
+      });
+
+      notes.forEach(rec => {
+        csvRows.push(toLine([
+          station, dateStr, rec.vardiya || "", NOTE_CATEGORY, NOTE_ITEM, "Not",
+          rec.aciklama || "", rec.personel || "", rec.sicil || "", formatSaat(rec.saat)
+        ]));
+      });
+
+      const csvContent = "\uFEFF" + csvRows.join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Izmir_Metro_${station.replace(/\s+/g, "_")}_${dateStr}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast("Seçili istasyon ve vardiya raporu CSV olarak indirildi.", "success");
+    }
+
+    // =========================================================================
+    // 8B. AYLIK UYARI RAPORU (İSTASYON BAZLI: AY BOYUNCA HİÇ TEMİZLENMEYENLER)
+    // =========================================================================
+    function setAuditMode(mode) {
+      state.auditMode = mode;
+      const monthly = mode === "monthly";
+      document.getElementById("dailyCard").classList.toggle("hidden", monthly);
+      document.getElementById("auditNotesContainer").classList.toggle("hidden", monthly);
+      document.getElementById("auditResultsContainer").classList.toggle("hidden", monthly);
+      document.getElementById("monthlyPanel").classList.toggle("hidden", !monthly);
+
+      const on = "py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-izmir-blue text-white transition";
+      const off = "py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-700 hover:bg-slate-100 transition";
+      document.getElementById("mode-btn-daily").className = monthly ? off : on;
+      document.getElementById("mode-btn-monthly").className = monthly ? on : off;
+
+      if (monthly) {
+        document.getElementById("monthStationSelect").value = document.getElementById("auditStationSelect").value;
+        fetchMonthlyReport();
+      } else {
+        fetchCloudAndRefreshAudit(false);
+      }
+    }
+
+    let monthlyFetchSeq = 0;
+
+    async function fetchMonthlyReport() {
+      const loadingBox = document.getElementById("auditLoadingBox");
+      const station = document.getElementById("monthStationSelect").value;
+      const month = document.getElementById("monthInput").value;
+      const mySeq = ++monthlyFetchSeq;
+      loadingBox.classList.remove("hidden");
+
+      try {
+        const url = `${SCRIPT_URL}?istasyon=${encodeURIComponent(station)}&ay=${encodeURIComponent(month)}&parola=${encodeURIComponent(getPin())}`;
+        const res = await fetch(url, { method: "GET" });
+        const json = await res.json();
+        if (mySeq !== monthlyFetchSeq) return;
+        if (json && json.error === "PAROLA_HATALI") { handleBadPin(); return; }
+        if (json && json.ok && Array.isArray(json.records)) {
+          state.monthRecords = json.records;
+          updateHeaderCloudStatus(true);
+        }
+      } catch (err) {
+        if (mySeq !== monthlyFetchSeq) return;
+        console.warn("Aylık veriler alınamadı, yerel önbellek kullanılıyor:", err);
+        updateHeaderCloudStatus(false);
+      } finally {
+        if (mySeq === monthlyFetchSeq) {
+          loadingBox.classList.add("hidden");
+          renderMonthlyReport();
+        }
+      }
+    }
+
+    // Seçilen istasyon ve ay için madde bazında istatistik üretir
+    function computeMonthlyStats(station, month) {
+      const unique = new Map();
+      let n = 0;
+      [...getAllLocalIndexedRecords(), ...state.monthRecords].forEach(rec => {
+        if (String(rec.kategori || "").trim() === NOTE_CATEGORY) return;
+        if (String(rec.istasyon || "").trim() !== station) return;
+        if (normalizeDate(rec.tarih).slice(0, 7) !== month) return;
+        const id = String(rec.id || "").trim();
+        unique.set(id || `__${n++}`, rec);
+      });
+
+      const stats = new Map();
+      const days = new Set();
+      unique.forEach(rec => {
+        const date = normalizeDate(rec.tarih);
+        days.add(date);
+        const key = `${String(rec.kategori || "").trim()}::${String(rec.madde || "").trim()}`;
+        if (!stats.has(key)) stats.set(key, { doneDates: new Set(), lastDone: null, notDone: 0 });
+        const st = stats.get(key);
+        if (rec.durum === "Yapıldı") {
+          st.doneDates.add(date);
+          const sortKey = date + formatSaat(rec.saat);
+          if (!st.lastDone || sortKey >= st.lastDone.sortKey) {
+            st.lastDone = { date, who: rec.personel || "-", sortKey };
+          }
+        } else if (rec.durum === "Yapılmadı") {
+          st.notDone++;
+        }
+      });
+      return { stats, dayCount: days.size };
+    }
+
+    function shortDate(d) {
+      return d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : "";
+    }
+
+    function renderMonthlyReport() {
+      const station = document.getElementById("monthStationSelect").value;
+      const month = document.getElementById("monthInput").value;
+      const box = document.getElementById("monthlyResults");
+      if (!month) { box.innerHTML = ""; return; }
+
+      const { stats, dayCount } = computeMonthlyStats(station, month);
+      const now = new Date();
+      const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const ongoing = month === curMonth;
+
+      if (dayCount === 0) {
+        box.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs sm:text-sm font-semibold text-slate-500">
+            ${escapeHtml(station)} istasyonu için ${escapeHtml(month)} ayında hiç kayıt bulunamadı.
+          </div>`;
+        return;
+      }
+
+      const never = [];
+      const doneItems = [];
+      Object.entries(CLEANING_CATEGORIES).forEach(([category, items]) => {
+        items.forEach(title => {
+          const st = stats.get(`${category}::${title}`) || { doneDates: new Set(), lastDone: null, notDone: 0 };
+          if (st.doneDates.size === 0) never.push({ category, title, st });
+          else doneItems.push({ category, title, st });
+        });
+      });
+      never.sort((a, b) => b.st.notDone - a.st.notDone);
+
+      const alertHtml = never.length > 0 ? `
+        <div class="bg-red-50 rounded-2xl border border-red-300 p-4">
+          <h3 class="text-sm font-black text-izmir-red flex items-center gap-2">⚠️ UYARI: Bu ay hiç temizlenmeyen ${never.length} ekipman</h3>
+          <div class="mt-2 divide-y divide-red-100">
+            ${never.map(({ category, title, st }) => `
+              <div class="py-2 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs sm:text-sm font-bold text-slate-800">${escapeHtml(title)}</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(category)}</div>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${st.notDone ? "bg-red-100 text-izmir-red border border-red-200" : "bg-slate-100 text-slate-600 border border-slate-200"}">
+                  ${st.notDone ? `Yapılmadı (${st.notDone} kez)` : "Hiç kayıt yok"}
+                </span>
+              </div>`).join("")}
+          </div>
+        </div>` : `
+        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 text-sm font-bold text-emerald-700">
+          ✓ Bu ay tüm ekipmanlar en az bir kez "Yapıldı" olarak işaretlenmiş.
+        </div>`;
+
+      const kpiHtml = `
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-500 uppercase">Kayıt Girilen Gün</span>
+            <p class="text-xl font-black text-slate-800 mt-0.5">${dayCount}</p>
+          </div>
+          <div class="bg-red-50 rounded-xl p-3 border border-red-200">
+            <span class="text-[11px] font-bold text-izmir-red uppercase">Hiç Temizlenmeyen</span>
+            <p class="text-xl font-black text-izmir-red mt-0.5">${never.length}</p>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
+            <span class="text-[11px] font-bold text-emerald-700 uppercase">Temizlenen</span>
+            <p class="text-xl font-black text-emerald-700 mt-0.5">${doneItems.length}</p>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          Uyarılar yalnızca girilen kayıtlara göre hesaplanır; bu ayda ${dayCount} güne ait kayıt var.${ongoing ? " Ay devam ediyor, sonuçlar şu ana kadarki kayıtları gösterir." : ""}
+        </p>`;
+
+      const tableHtml = Object.entries(CLEANING_CATEGORIES).map(([category, items]) => `
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200">
+            <h3 class="text-xs sm:text-sm font-black text-izmir-blue uppercase tracking-wide flex items-center gap-2">
+              <span class="w-2 h-4 bg-izmir-red rounded-full"></span>${escapeHtml(category)}
+            </h3>
+          </div>
+          <table class="w-full text-left border-collapse"><tbody>
+            ${items.map((title, idx) => {
+              const st = stats.get(`${category}::${title}`) || { doneDates: new Set(), lastDone: null, notDone: 0 };
+              const cnt = st.doneDates.size;
+              const badge = cnt > 0
+                ? `<span class="inline-flex px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-100 text-[#16A34A] border border-emerald-200">${cnt} gün</span>`
+                : `<span class="inline-flex px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-red-100 text-izmir-red border border-red-200">0 gün</span>`;
+              const last = st.lastDone ? `<div class="text-[11px] font-semibold text-slate-500 mt-0.5">Son: ${shortDate(st.lastDone.date)} • ${escapeHtml(st.lastDone.who)}</div>` : "";
+              return `<tr class="${cnt ? "bg-white" : "bg-red-50/30"} border-b border-slate-100 last:border-b-0">
+                <td class="py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold text-slate-800"><span class="text-slate-400 font-semibold mr-1.5">${idx + 1}.</span>${escapeHtml(title)}${last}</td>
+                <td class="py-3 px-3 sm:px-4 text-right align-middle whitespace-nowrap">${badge}</td>
+              </tr>`;
+            }).join("")}
+          </tbody></table>
+        </div>`).join("");
+
+      box.innerHTML = `<div class="space-y-3">${kpiHtml}</div>${alertHtml}${tableHtml}`;
+    }
+
+    function exportMonthlyCsv() {
+      const station = document.getElementById("monthStationSelect").value;
+      const month = document.getElementById("monthInput").value;
+      if (!month) { showToast("Lütfen bir ay seçin.", "error"); return; }
+      const { stats } = computeMonthlyStats(station, month);
+
+      const toLine = cells => cells.map(c => `"${String(c == null ? "" : c).replace(/"/g, '""')}"`).join(";");
+      const rows = [["İstasyon", "Ay", "Kategori", "İş Maddesi", "Yapıldı Gün Sayısı", "Yapılmadı Kayıt Sayısı", "Son Yapılma", "Son Yapan", "Uyarı"].join(";")];
+      Object.entries(CLEANING_CATEGORIES).forEach(([category, items]) => {
+        items.forEach(title => {
+          const st = stats.get(`${category}::${title}`) || { doneDates: new Set(), lastDone: null, notDone: 0 };
+          rows.push(toLine([
+            station, month, category, title, st.doneDates.size, st.notDone,
+            st.lastDone ? shortDate(st.lastDone.date) : "", st.lastDone ? st.lastDone.who : "",
+            st.doneDates.size === 0 ? "AY BOYUNCA HİÇ TEMİZLENMEDİ" : ""
+          ]));
+        });
+      });
+
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Izmir_Metro_${station.replace(/\s+/g, "_")}_${month}_Aylik.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast("Aylık rapor CSV olarak indirildi.", "success");
+    }
+
+    // =========================================================================
+    // 9. BİLDİRİM VE YARDIMCI FONKSİYONLAR
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const area = document.getElementById("toastArea");
+      const toast = document.createElement("div");
+
+      let bgClass = "bg-izmir-blue text-white border-blue-400";
+      if (type === "success") bgClass = "bg-[#16A34A] text-white border-emerald-400";
+      if (type === "error") bgClass = "bg-izmir-red text-white border-red-400";
+
+      toast.className = `${bgClass} border px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold pointer-events-auto transition-all`;
+      toast.textContent = message;
+      area.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 10. İMZA (Ctrl + Alt + T  veya  alt bilgiye 5 kez hızlı dokunma)
+    // =========================================================================
+    let signatureTimer = null;
+
+    function showSignature() {
+      hideSignature();
+      const overlay = document.createElement("div");
+      overlay.id = "signatureOverlay";
+      overlay.onclick = hideSignature;
+      overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,24,80,.72);backdrop-filter:blur(3px);cursor:pointer;";
+      overlay.innerHTML = `
+        <div style="max-width:420px;width:100%;background:#fff;border-radius:20px;padding:28px 24px;text-align:center;border-top:6px solid #E30613;box-shadow:0 20px 50px rgba(0,0,0,.35);">
+          <div style="font-size:34px;line-height:1;margin-bottom:12px;">🚇</div>
+          <p style="font-size:19px;font-weight:700;font-style:italic;color:#0038A8;line-height:1.45;margin:0;">“Kirletmemek, temizlemekten daha ucuzdur.”</p>
+          <p style="margin:16px 0 0;font-size:14px;font-weight:800;color:#1e293b;letter-spacing:.5px;">— Tuncay TANYERİ</p>
+        </div>`;
+      document.body.appendChild(overlay);
+      signatureTimer = setTimeout(hideSignature, 8000);
+    }
+
+    function hideSignature() {
+      clearTimeout(signatureTimer);
+      const el = document.getElementById("signatureOverlay");
+      if (el) el.remove();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.altKey && e.code === "KeyT") {
+        e.preventDefault();
+        showSignature();
+      } else if (e.key === "Escape") {
+        hideSignature();
+      }
+    });
+
+    // Telefonda klavye olmadığı için: alt bilgiye 5 kez hızlı dokunma
+    let footerTaps = 0, footerTapTimer = null;
+    function footerTap() {
+      footerTaps++;
+      clearTimeout(footerTapTimer);
+      footerTapTimer = setTimeout(() => { footerTaps = 0; }, 1500);
+      if (footerTaps >= 5) {
+        footerTaps = 0;
+        showSignature();
+      }
+    }
+
+  
+    // =========================================================================
+    // 11. PAROLA (Apps Script'teki PAROLA ile aynı olmalı; cihaz başına bir kez sorulur)
+    // =========================================================================
+    const PIN_KEY = "izmir_metro_pin_v1";
+
+    function getPin() {
+      try { return localStorage.getItem(PIN_KEY) || ""; } catch (e) { return ""; }
+    }
+    function setPin(v) {
+      try { localStorage.setItem(PIN_KEY, v); } catch (e) {}
+    }
+    function clearPin() {
+      try { localStorage.removeItem(PIN_KEY); } catch (e) {}
+    }
+
+    function showPinLock(message) {
+      let overlay = document.getElementById("pinLock");
+      if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "pinLock";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,24,80,.92);";
+        overlay.innerHTML = `
+          <div style="max-width:380px;width:100%;background:#fff;border-radius:20px;padding:26px 22px;text-align:center;border-top:6px solid #E30613;box-shadow:0 20px 50px rgba(0,0,0,.4);">
+            <div style="font-size:30px;margin-bottom:8px;">🔒</div>
+            <h2 style="margin:0 0 4px;font-size:17px;font-weight:800;color:#0038A8;">Parola Gerekli</h2>
+            <p id="pinMsg" style="margin:0 0 14px;font-size:12px;color:#64748b;">Devam etmek için sistem parolasını girin.</p>
+            <input id="pinInput" type="password" autocomplete="off" placeholder="Parola"
+              style="width:100%;box-sizing:border-box;padding:12px 14px;font-size:16px;border:1px solid #cbd5e1;border-radius:12px;text-align:center;outline:none;" />
+            <button id="pinBtn" type="button"
+              style="margin-top:12px;width:100%;padding:12px;font-size:14px;font-weight:800;color:#fff;background:#0038A8;border:0;border-radius:12px;cursor:pointer;">Giriş</button>
+          </div>`;
+        document.body.appendChild(overlay);
+        document.getElementById("pinBtn").onclick = submitPin;
+        document.getElementById("pinInput").addEventListener("keydown", e => { if (e.key === "Enter") submitPin(); });
+      }
+      const msg = document.getElementById("pinMsg");
+      if (message) { msg.textContent = message; msg.style.color = "#E30613"; }
+      const input = document.getElementById("pinInput");
+      input.value = "";
+      setTimeout(() => input.focus(), 50);
+    }
+
+    async function submitPin() {
+      const input = document.getElementById("pinInput");
+      const btn = document.getElementById("pinBtn");
+      const val = input.value.trim();
+      if (!val) return;
+      btn.disabled = true;
+      btn.textContent = "Kontrol ediliyor...";
+      try {
+        const res = await fetch(`${SCRIPT_URL}?kontrol=1&parola=${encodeURIComponent(val)}`, { method: "GET" });
+        const json = await res.json();
+        if (json && json.ok) {
+          setPin(val);
+          document.getElementById("pinLock").remove();
+          if (state.activeTab === "denetim") {
+            if (state.auditMode === "monthly") fetchMonthlyReport(); else fetchCloudAndRefreshAudit(false);
+          }
+        } else {
+          const msg = document.getElementById("pinMsg");
+          msg.textContent = "Parola hatalı, tekrar deneyin.";
+          msg.style.color = "#E30613";
+          input.value = "";
+          input.focus();
+        }
+      } catch (err) {
+        // İnternet yok: parola şimdilik kabul edilir, sunucu ilk bağlantıda doğrular
+        setPin(val);
+        document.getElementById("pinLock").remove();
+        showToast("İnternet yok; parola bağlantı kurulunca doğrulanacak.", "info");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Giriş";
+      }
+    }
+
+    function handleBadPin() {
+      clearPin();
+      showPinLock("Parola hatalı veya değiştirilmiş. Güncel parolayı girin.");
+    }
+
+    function initPinLock() { if (!getPin()) showPinLock(); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initPinLock);
+    else initPinLock();
+
+  </script>
+</body>
+</html>
